@@ -4,31 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Oyunlar | JellyFish</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0f172a;color:#f1f5f9;font:16px system-ui,sans-serif}
-main{max-width:960px;margin:auto;padding:clamp(12px,4vw,36px)}
-h1{margin:.4em 0 .65em} h2{margin:.2em 0 .6em} h3{margin:.4em 0}
-a{color:#7dd3fc} p{line-height:1.55} #help{color:#cbd5e1}
-nav,.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+main{max-width:980px;margin:auto;padding:clamp(12px,4vw,36px)}
+h1{margin:.4em 0 .65em} h2{margin:.2em 0 .5em} h3{margin:.4em 0;font-size:1.05rem}
+a{color:#7dd3fc} p{line-height:1.55} #help{color:#cbd5e1;margin-top:0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+#who{font-size:.9rem;color:#cbd5e1}
+nav,.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 button{font:inherit;color:inherit;background:#334155;border:1px solid #64748b;border-radius:8px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:#0369a1;border-color:#7dd3fc}
+button.danger{background:#7f1d1d;border-color:#f87171}
 button[aria-pressed=true]{background:#075985;border-color:#7dd3fc}
 button:focus-visible,a:focus-visible{outline:3px solid #fde047;outline-offset:2px}
 section{border:1px solid #334155;background:#1e293b;border-radius:16px;padding:clamp(8px,2.4vw,24px)}
 .boards{display:flex;flex-wrap:wrap;gap:20px}
 .board-wrap{width:min(100%,370px);min-width:0}
-.grid{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:3px}
-.cell{display:grid;place-items:center;aspect-ratio:1;padding:0;border-radius:4px;font-size:clamp(.7rem,3vw,1rem);font-weight:700;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:3px;touch-action:manipulation}
+.cell{display:grid;place-items:center;aspect-ratio:1;padding:0;border-radius:4px;font-size:clamp(.65rem,3vw,1rem);font-weight:700;min-width:0;background:#334155;border:1px solid #64748b;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.grid.small .cell{font-size:clamp(.55rem,2.2vw,.9rem);border-radius:3px}
 button.cell:hover:not([aria-disabled=true]){background:#0369a1}
 .cell[aria-disabled=true]{cursor:default}
-.cell.open{background:#0f172a}.cell.ship{background:#475569}.cell.hit{background:#9f1239}
-.cell.flag{background:#854d0e}.cell.point{background:#115e59}
+.cell.open{background:#0f172a}.cell.ship{background:#475569;color:#cbd5e1}.cell.hit{background:#9f1239}
+.cell.sunk{background:#450a0a;color:#fca5a5}.cell.pending{background:#a16207;animation:pulse 1s infinite}
+.cell.flag{background:#854d0e}.cell.p0{background:#115e59}.cell.p1{background:#5b21b6}
+.cell.last{outline:2px solid #fde047;outline-offset:-2px}
+.n1{color:#60a5fa}.n2{color:#4ade80}.n3{color:#f87171}.n4{color:#c084fc}.n5{color:#fb923c}.n6{color:#2dd4bf}.n7{color:#f472b6}.n8{color:#e2e8f0}
+@keyframes pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.cell.pending{animation:none}}
 #status{min-height:2.5em;font-weight:650}
+.notice{border:1px solid #a16207;background:#422006;border-radius:10px;padding:10px 14px;margin:8px 0}
+.notice.error{border-color:#f87171;background:#450a0a}
+.players{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}
+.player{border:1px solid #475569;border-radius:10px;padding:8px 12px;min-width:170px;background:#0f172a}
+.player.c0{border-left:5px solid #14b8a6}.player.c1{border-left:5px solid #8b5cf6}
+.player.turn{border-color:#fde047;box-shadow:0 0 0 1px #fde047}
+.player small{display:block;color:#94a3b8}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#64748b;margin-right:6px;vertical-align:middle}
+.dot.on{background:#4ade80}
+.list{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+.list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border:1px solid #334155;background:#0f172a;border-radius:10px;padding:8px 12px}
+.list small{color:#94a3b8}
+.muted{color:#94a3b8}
+.code{font-family:ui-monospace,monospace;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:1px 6px}
 </style>
 </head>
 <body>
 <main>
-<a href="./index.html">← JellyFish ana sayfası</a>
+<div class="top">
+  <a href="./index.html">← JellyFish ana sayfası</a>
+  <span id="who"></span>
+</div>
 <h1>Oyunlar</h1>
 <nav aria-label="Oyun seçimi">
   <button type="button" data-game="amiral">Amiral Battı</button>
@@ -37,80 +68,134 @@ button.cell:hover:not([aria-disabled=true]){background:#0369a1}
 </nav>
 <section aria-labelledby="title">
 <h2 id="title"></h2>
+<div class="controls" id="modes" role="group" aria-label="Oyun biçimi"></div>
 <p id="help"></p>
 <div class="controls" id="controls"></div>
-<p id="status" role="status"></p>
-<div class="boards" id="boards"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="content"></div>
 </section>
 </main>
 <script>
 'use strict';
+// ============================================================
+// JellyFish Oyunlar — v1.8
+// Amiral Battı ve SOS: öğrenciler arasında çevrimiçi (Firebase)
+// ya da bilgisayara karşı / aynı cihazda. Mayın Tarlası: bireysel.
+// Çevrimiçi oyun, ana sayfadaki JellyFish oturumunu kullanır.
+// ============================================================
 
-const titles = { amiral: 'Amiral Battı', sos: 'SOS', mayin: 'Mayın Tarlası' };
-const help = {
-  amiral: 'Bilgisayara karşı oynayın. Gemiler rastgele yerleşir. Her turda rakip tahtasına bir atış yapın. Rakibin tüm gemi karelerini ilk vuran kazanır.',
-  sos: 'Aynı cihazda iki kişi oynar. S veya O seçip boş kareye yerleştirin. Yatay, dikey veya çapraz her yeni SOS bir puan ve bir ek hamle kazandırır.',
-  mayin: 'Mayınsız kareleri açın. Sayılar komşu mayınları gösterir. Sağ tıklayarak veya Bayrak modunu kullanarak şüpheli kareleri işaretleyin.'
+// Test ortamı sahte Firebase ve oturum verebilir; normal kullanımda boştur.
+const TEST = window.__JF_TEST__ || null;
+const FB = TEST ? TEST.firebase : window.firebase;
+const EMBEDDED_CONFIG = {
+  apiKey: "AIzaSyBWcvmxjLR7zFm2PrrsMCs3OX3lO2ygUgM",
+  authDomain: "jellyfish-club.firebaseapp.com",
+  databaseURL: "https://jellyfish-club-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "jellyfish-club",
+  storageBucket: "jellyfish-club.firebasestorage.app",
+  messagingSenderId: "208126697392",
+  appId: "1:208126697392:web:81ca4587b12bf713e44075"
 };
-const controls = document.querySelector('#controls');
-const boards = document.querySelector('#boards');
-const status = document.querySelector('#status');
+
+const $ = selector => document.querySelector(selector);
+const titleEl = $('#title'), helpEl = $('#help'), modesEl = $('#modes'), controls = $('#controls');
+const content = $('#content'), statusEl = $('#status'), whoEl = $('#who');
 const gameButtons = [...document.querySelectorAll('[data-game]')];
 const random = count => Math.floor(Math.random() * count);
-let state;
+const pick = list => list[random(list.length)];
+const P = index => 'p' + index;
+const now = () => Date.now();
 
-function button(label, action) {
+const TITLES = { amiral: 'Amiral Battı', sos: 'SOS', mayin: 'Mayın Tarlası' };
+const MODES = {
+  amiral: [['online', 'Çevrimiçi (öğrenciye karşı)'], ['bot', 'Bilgisayara karşı']],
+  sos: [['online', 'Çevrimiçi (öğrenciye karşı)'], ['bot', 'Bilgisayara karşı'], ['local', 'Aynı cihazda iki kişi']],
+  mayin: []
+};
+const HELP = {
+  amiral: {
+    online: 'Bir oda açın ya da başka bir öğrencinin açtığı odaya katılın. Gemilerinizi “Karıştır” ile yerleştirip “Hazırım” deyin. Sırası gelen, rakip tahtasında bir kareye atış yapar; isabet eden tekrar atar. Gemiler birbirine değmez. Rakibin bütün gemilerini ilk batıran kazanır.',
+    bot: 'Bilgisayara karşı alıştırma. İsabet eden tekrar atar. Gemiler birbirine değmez. Rakibin bütün gemilerini ilk batıran kazanır.'
+  },
+  sos: {
+    online: 'Bir oda açın ya da açık bir odaya katılın. Sırası gelen S veya O seçip boş bir kareye koyar. Yatay, dikey veya çapraz her yeni SOS bir puan ve bir ek hamle kazandırır. Tahta dolunca çok puanı olan kazanır.',
+    bot: 'Bilgisayara karşı oynayın. S veya O seçip boş kareye koyun. Her yeni SOS bir puan ve bir ek hamle kazandırır.',
+    local: 'Aynı cihazda iki kişi sırayla oynar. Her yeni SOS bir puan ve bir ek hamle kazandırır.'
+  },
+  mayin: 'Mayınsız kareleri açın. Sayılar komşu mayın sayısıdır. Sağ tık, uzun dokunma veya Bayrak modu ile işaretleyin. Çevresindeki bayrak sayısı tamam olan bir sayıya tıklarsanız komşuları birden açılır.'
+};
+
+const app = { game: 'amiral', mode: { amiral: 'online', sos: 'online' }, local: {} };
+
+// ---------- Ortak arayüz yardımcıları ----------
+function button(label, action, cls) {
   const element = document.createElement('button');
   element.type = 'button';
   element.textContent = label;
+  if (cls) element.className = cls;
   element.addEventListener('click', action);
   return element;
 }
-
-function toggle(label, selected, action) {
+function make(tag, cls, text) {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+function toggle(parent, label, selected, action) {
   const element = button(label, action);
   element.setAttribute('aria-pressed', selected);
-  controls.append(element);
+  parent.append(element);
+  return element;
 }
-
-function board(size, label) {
-  const wrap = document.createElement('div');
-  wrap.className = 'board-wrap';
-  const heading = document.createElement('h3');
-  heading.textContent = label;
-  const grid = document.createElement('div');
-  grid.className = 'grid';
+function board(parent, size, label, opts = {}) {
+  const wrap = make('div', 'board-wrap');
+  if (opts.width) wrap.style.width = opts.width;
+  const heading = make('h3', '', label);
+  const grid = make('div', 'grid' + (size > 10 ? ' small' : ''));
   grid.style.setProperty('--columns', size);
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', label);
   wrap.append(heading, grid);
-  boards.append(wrap);
+  parent.append(wrap);
   return grid;
 }
-
+let suppressClickUntil = 0;
 function cell(grid, size, index, symbol, meaning, style, action, flagAction) {
   const element = action ? button(symbol, () => {
+    if (now() < suppressClickUntil) return;
     if (element.getAttribute('aria-disabled') !== 'true') action();
   }) : document.createElement('span');
   element.textContent = symbol;
-  element.className = 'cell ' + style;
+  element.className = 'cell ' + (style || '');
   const coordinate = String.fromCharCode(65 + Math.floor(index / size)) + (index % size + 1);
   const label = coordinate + ', ' + meaning;
   element.title = label;
   element.setAttribute('aria-label', label);
   if (action) element.dataset.focus = grid.getAttribute('aria-label') + index;
-  if (flagAction) element.addEventListener('contextmenu', event => {
-    event.preventDefault();
-    flagAction();
-  });
+  if (flagAction) {
+    // Sağ tık (masaüstü) ve uzun dokunma (telefon) ile bayrak
+    let timer = null;
+    const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    const flag = () => { clear(); suppressClickUntil = now() + 700; flagAction(); };
+    element.addEventListener('contextmenu', event => {
+      event.preventDefault();
+      if (now() < suppressClickUntil) return;
+      flag();
+    });
+    element.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch') return;
+      clear();
+      timer = setTimeout(flag, 450);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => element.addEventListener(type, clear));
+  }
   grid.append(element);
   return element;
 }
-
 function neighbors(index, size) {
   const result = [];
-  const row = Math.floor(index / size);
-  const column = index % size;
+  const row = Math.floor(index / size), column = index % size;
   for (let y = Math.max(0, row - 1); y <= Math.min(size - 1, row + 1); y++) {
     for (let x = Math.max(0, column - 1); x <= Math.min(size - 1, column + 1); x++) {
       if (y !== row || x !== column) result.push(y * size + x);
@@ -118,220 +203,999 @@ function neighbors(index, size) {
   }
   return result;
 }
-
-const fleetSize = 8;
-const fleetLengths = [4, 3, 3, 2];
-const fleetSquares = fleetLengths.reduce((total, length) => total + length, 0);
-
-function makeFleet() {
-  const fleet = new Set();
-  for (const length of fleetLengths) {
-    const options = [];
-    for (let row = 0; row < fleetSize; row++) {
-      for (let column = 0; column < fleetSize; column++) {
-        for (const [dy, dx] of [[0, 1], [1, 0]]) {
-          if (row + dy * (length - 1) >= fleetSize ||
-              column + dx * (length - 1) >= fleetSize) continue;
-          const ship = Array.from({ length }, (_, i) =>
-            (row + dy * i) * fleetSize + column + dx * i);
-          if (ship.every(index => !fleet.has(index))) options.push(ship);
-        }
-      }
-    }
-    for (const index of options[random(options.length)]) fleet.add(index);
-  }
-  return fleet;
+function sideNeighbors(index, size) {
+  const row = Math.floor(index / size), column = index % size, result = [];
+  if (row > 0) result.push(index - size);
+  if (row < size - 1) result.push(index + size);
+  if (column > 0) result.push(index - 1);
+  if (column < size - 1) result.push(index + 1);
+  return result;
+}
+function ago(time) {
+  const minutes = Math.round((now() - (time || 0)) / 60000);
+  if (minutes < 1) return 'az önce';
+  if (minutes < 60) return minutes + ' dk önce';
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? hours + ' sa önce' : Math.round(hours / 24) + ' gün önce';
 }
 
-function fire(index) {
-  if (state.over || state.shots.has(index)) return;
-  state.shots.add(index);
-  const hit = state.enemy.has(index);
-  if (hit) state.hits++;
-  if (state.hits === fleetSquares) {
-    state.over = true;
-    state.message = 'Kazandınız! Rakip filosu battı.';
+// ============================================================
+// AMİRAL BATTI — ortak kurallar
+// ============================================================
+const BS = { size: 8, lengths: [4, 3, 3, 2, 2] };
+const BS_SQUARES = BS.lengths.reduce((a, b) => a + b, 0);
+
+// Gemiler birbirine (çapraz dahil) değmeyecek şekilde rastgele yerleşir.
+function makeShips() {
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const ships = [], blocked = new Set();
+    let ok = true;
+    for (const length of BS.lengths) {
+      const options = [];
+      for (let row = 0; row < BS.size; row++) {
+        for (let column = 0; column < BS.size; column++) {
+          for (const [dy, dx] of [[0, 1], [1, 0]]) {
+            if (row + dy * (length - 1) >= BS.size || column + dx * (length - 1) >= BS.size) continue;
+            const ship = Array.from({ length }, (_, i) => (row + dy * i) * BS.size + column + dx * i);
+            if (ship.every(i => !blocked.has(i))) options.push(ship);
+          }
+        }
+      }
+      if (!options.length) { ok = false; break; }
+      const ship = pick(options);
+      ships.push(ship);
+      for (const i of ship) { blocked.add(i); neighbors(i, BS.size).forEach(n => blocked.add(n)); }
+    }
+    if (ok) return ships;
+  }
+  throw new Error('Gemiler yerleştirilemedi');
+}
+// map: {kare: 'p' bekliyor | 'm' su | 'h' isabet | 's' batık}
+function resolveShot(ships, map, index) {
+  const ship = ships.find(s => s.includes(index));
+  if (!ship) { map[index] = 'm'; return { hit: false }; }
+  map[index] = 'h';
+  if (ship.every(i => map[i] === 'h' || map[i] === 's')) {
+    ship.forEach(i => { map[i] = 's'; });
+    return { hit: true, sunk: ship };
+  }
+  return { hit: true };
+}
+const allSunk = (ships, map) => ships.every(ship => ship.every(i => map[i] === 's'));
+const sunkCount = (ships, map) => ships.filter(ship => ship.every(i => map[i] === 's')).length;
+function shotsToMap(keyed) {
+  const map = {};
+  Object.entries(keyed || {}).forEach(([key, value]) => { map[+key.slice(1)] = value; });
+  return map;
+}
+function mapToShots(map) {
+  const keyed = {};
+  Object.entries(map).forEach(([index, value]) => { keyed['c' + index] = value; });
+  return keyed;
+}
+
+// Bilgisayarın atışı: önce yaralı gemiyi bitirir, sonra satranç deseninde arar.
+function botTarget(map) {
+  const size = BS.size, total = size * size;
+  const blocked = new Set();
+  Object.entries(map).forEach(([i, v]) => { if (v === 's') neighbors(+i, size).forEach(n => blocked.add(n)); });
+  const free = i => !map[i] && !blocked.has(i);
+  const hits = Object.keys(map).filter(i => map[i] === 'h').map(Number);
+  if (hits.length) {
+    let candidates = [];
+    const rows = new Set(hits.map(i => Math.floor(i / size)));
+    const cols = new Set(hits.map(i => i % size));
+    if (hits.length > 1 && rows.size === 1) {
+      const min = Math.min(...hits), max = Math.max(...hits);
+      if (min % size > 0) candidates.push(min - 1);
+      if (max % size < size - 1) candidates.push(max + 1);
+    } else if (hits.length > 1 && cols.size === 1) {
+      const min = Math.min(...hits), max = Math.max(...hits);
+      if (min - size >= 0) candidates.push(min - size);
+      if (max + size < total) candidates.push(max + size);
+    }
+    candidates = candidates.filter(free);
+    if (!candidates.length) candidates = [...new Set(hits.flatMap(i => sideNeighbors(i, size)))].filter(free);
+    if (candidates.length) return pick(candidates);
+  }
+  const all = Array.from({ length: total }, (_, i) => i);
+  const parity = all.filter(i => free(i) && (Math.floor(i / size) + i % size) % 2 === 0);
+  if (parity.length) return pick(parity);
+  const rest = all.filter(free);
+  return rest.length ? pick(rest) : pick(all.filter(i => !map[i]));
+}
+
+// İki tahtayı çizer (rakip tahtası + kendi tahtanız).
+function renderBattleBoards(parent, o) {
+  const boxes = make('div', 'boards');
+  parent.append(boxes);
+  const symbols = { m: '•', h: '×', s: '×', p: '…' };
+  const meanings = { m: 'su', h: 'isabet', s: 'batık gemi', p: 'atış bekliyor' };
+  const styles = { m: 'open', h: 'hit', s: 'sunk', p: 'pending' };
+  if (o.enemyLabel) {
+    const grid = board(boxes, BS.size, o.enemyLabel);
+    const reveal = o.enemyReveal ? new Set(o.enemyReveal.flat()) : null;
+    for (let i = 0; i < BS.size ** 2; i++) {
+      const shot = o.outgoing[i];
+      const ship = !shot && reveal && reveal.has(i);
+      const element = cell(grid, BS.size, i, shot ? symbols[shot] : ship ? '■' : '',
+        shot ? meanings[shot] : ship ? 'gemi' : 'atış yapılmadı',
+        shot ? styles[shot] : ship ? 'ship' : '', o.onFire ? () => o.onFire(i) : null);
+      if (!o.canFire || shot) element.setAttribute('aria-disabled', 'true');
+    }
+  }
+  if (o.ownLabel) {
+    const grid = board(boxes, BS.size, o.ownLabel);
+    const own = o.ownShips ? new Set(o.ownShips.flat()) : new Set();
+    for (let i = 0; i < BS.size ** 2; i++) {
+      const shot = o.incoming[i];
+      const ship = own.has(i);
+      cell(grid, BS.size, i, shot ? symbols[shot] : ship ? '■' : '',
+        shot ? meanings[shot] : ship ? 'gemi' : 'boş',
+        shot ? styles[shot] : ship ? 'ship' : 'open', null);
+    }
+  }
+}
+
+// ---------- Amiral Battı: bilgisayara karşı ----------
+function startBotBattle() {
+  app.local.amiral = {
+    ships: makeShips(), enemy: makeShips(), out: {}, inc: {}, over: false, busy: false,
+    message: 'Atış için rakip tahtasında bir kare seçin.'
+  };
+}
+function botFire(index) {
+  const s = app.local.amiral;
+  if (s.over || s.busy || s.out[index]) return;
+  const result = resolveShot(s.enemy, s.out, index);
+  if (allSunk(s.enemy, s.out)) {
+    s.over = true;
+    s.message = 'Kazandınız! Rakip filosu battı.';
+  } else if (result.hit) {
+    s.message = (result.sunk ? 'Bir gemi batırdınız!' : 'İsabet!') + ' Tekrar atın.';
   } else {
-    const available = Array.from({ length: fleetSize ** 2 }, (_, i) => i)
-      .filter(i => !state.enemyShots.has(i));
-    const target = available[random(available.length)];
-    state.enemyShots.add(target);
-    const enemyHit = state.fleet.has(target);
-    if (enemyHit) state.enemyHits++;
-    state.over = state.enemyHits === fleetSquares;
-    state.message = state.over ? 'Bilgisayar kazandı.' :
-      (hit ? 'İsabet!' : 'Suyu vurdunuz.') + ' ' +
-      (enemyHit ? 'Bilgisayar geminizi vurdu.' : 'Bilgisayar suyu vurdu.');
+    s.message = 'Suyu vurdunuz. Bilgisayar atış yapıyor…';
+    s.busy = true;
+    setTimeout(botTurn, 650);
   }
   render();
 }
-
-function renderFleet() {
-  for (const target of [true, false]) {
-    const grid = board(fleetSize, target ? 'Rakip filosu' : 'Sizin filonuz');
-    const fleet = target ? state.enemy : state.fleet;
-    const shots = target ? state.shots : state.enemyShots;
-    for (let i = 0; i < fleetSize ** 2; i++) {
-      const shot = shots.has(i);
-      const ship = fleet.has(i);
-      const visibleShip = ship && (!target || state.over);
-      const mark = shot ? (ship ? '×' : '•') : visibleShip ? '■' : '';
-      const meaning = shot ? (ship ? 'isabet' : 'su') : visibleShip ? 'gemi' : 'atış yapılmadı';
-      const style = shot ? (ship ? 'hit' : 'open') : visibleShip ? 'ship' : '';
-      const element = cell(grid, fleetSize, i, mark, meaning, style, target ? () => fire(i) : null);
-      if (target && (state.over || shot)) element.setAttribute('aria-disabled', 'true');
-    }
+function botTurn() {
+  const s = app.local.amiral;
+  if (app.local.amiral !== s || s.over) return;
+  const target = botTarget(s.inc);
+  const result = resolveShot(s.ships, s.inc, target);
+  if (allSunk(s.ships, s.inc)) {
+    s.over = true; s.busy = false;
+    s.message = 'Bilgisayar kazandı. Filonuz battı.';
+  } else if (result.hit) {
+    s.message = result.sunk ? 'Bilgisayar bir geminizi batırdı! Tekrar atıyor…' : 'Bilgisayar geminizi vurdu! Tekrar atıyor…';
+    setTimeout(() => { if (app.local.amiral === s) botTurn(); }, 650);
+  } else {
+    s.busy = false;
+    s.message = 'Bilgisayar suyu vurdu. Sıra sizde.';
   }
-  status.textContent = state.message + ' İsabetler — Siz ' + state.hits + '/' + fleetSquares +
-    ', bilgisayar ' + state.enemyHits + '/' + fleetSquares + '.';
+  if (app.game === 'amiral' && app.mode.amiral === 'bot') render();
+}
+function renderBotBattle() {
+  const s = app.local.amiral;
+  controls.append(button('Yeni oyun', () => { startBotBattle(); render(); }));
+  renderBattleBoards(content, {
+    enemyLabel: 'Rakip filosu', outgoing: s.out, enemyReveal: s.over ? s.enemy : null,
+    canFire: !s.over && !s.busy, onFire: botFire,
+    ownLabel: 'Sizin filonuz', ownShips: s.ships, incoming: s.inc
+  });
+  statusEl.textContent = s.message + ' Batan gemi — Siz: ' + sunkCount(s.enemy, s.out) + '/' + BS.lengths.length +
+    ', bilgisayar: ' + sunkCount(s.ships, s.inc) + '/' + BS.lengths.length + '.';
 }
 
-const sosSize = 6;
-function playSos(index) {
-  if (state.over || state.squares[index]) return;
-  state.squares[index] = state.letter;
-  let points = 0;
-  const row = Math.floor(index / sosSize);
-  const column = index % sosSize;
+// ============================================================
+// SOS — ortak kurallar
+// ============================================================
+const SOS_N = 6;
+function sosLines(squares, index) {
+  const lines = [];
+  const row = Math.floor(index / SOS_N), column = index % SOS_N;
   for (const [dy, dx] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
     for (let offset = 0; offset < 3; offset++) {
       const line = [];
       for (let step = 0; step < 3; step++) {
-        const y = row + (step - offset) * dy;
-        const x = column + (step - offset) * dx;
-        if (y < 0 || x < 0 || y >= sosSize || x >= sosSize) break;
-        line.push(y * sosSize + x);
+        const y = row + (step - offset) * dy, x = column + (step - offset) * dx;
+        if (y < 0 || x < 0 || y >= SOS_N || x >= SOS_N) break;
+        line.push(y * SOS_N + x);
       }
-      if (line.length === 3 && line.map(i => state.squares[i]).join('') === 'SOS') {
-        points++;
-        line.forEach(i => state.scored.add(i));
-      }
+      if (line.length === 3 && line.map(i => squares[i]).join('') === 'SOS') lines.push(line);
     }
   }
-  state.scores[state.turn] += points;
-  if (!points) state.turn = 1 - state.turn;
-  state.over = state.squares.every(Boolean);
-  state.message = points ? '+' + points + ' puan. ' : '';
-  render();
+  return lines;
 }
-
-function renderSos() {
-  if (!state.over) {
-    for (const letter of ['S', 'O']) toggle(letter, letter === state.letter, () => {
-      state.letter = letter;
+function sosGain(squares, index, letter) {
+  const copy = squares.slice();
+  copy[index] = letter;
+  return sosLines(copy, index).length;
+}
+function sosMaxGain(squares) {
+  let best = 0;
+  squares.forEach((value, i) => {
+    if (!value) for (const letter of ['S', 'O']) best = Math.max(best, sosGain(squares, i, letter));
+  });
+  return best;
+}
+// Bilgisayar: puan alabiliyorsa alır; alamıyorsa rakibe SOS fırsatı vermeyen hamle seçer.
+function sosBotMove(squares) {
+  const moves = [];
+  squares.forEach((value, i) => { if (!value) moves.push([i, 'S'], [i, 'O']); });
+  let best = 0, scoring = [];
+  for (const [i, letter] of moves) {
+    const gain = sosGain(squares, i, letter);
+    if (gain > best) { best = gain; scoring = [[i, letter]]; } else if (gain && gain === best) scoring.push([i, letter]);
+  }
+  if (best) return pick(scoring);
+  let minRisk = Infinity, safest = [];
+  for (const [i, letter] of moves) {
+    const copy = squares.slice();
+    copy[i] = letter;
+    const risk = sosMaxGain(copy);
+    if (risk < minRisk) { minRisk = risk; safest = [[i, letter]]; } else if (risk === minRisk) safest.push([i, letter]);
+  }
+  return pick(safest);
+}
+function renderSosBoard(parent, o) {
+  const boxes = make('div', 'boards');
+  parent.append(boxes);
+  const grid = board(boxes, SOS_N, 'SOS tahtası');
+  o.squares.forEach((letter, i) => {
+    const owner = o.owner[i];
+    const style = (owner === 0 || owner === 1 ? 'p' + owner : letter ? 'open' : '') + (i === o.last ? ' last' : '');
+    const meaning = letter ? letter + (owner === 0 || owner === 1 ? ', ' + o.names[owner] + ' puanı' : '') : 'boş';
+    const element = cell(grid, SOS_N, i, letter, meaning, style, o.onPlay ? () => o.onPlay(i) : null);
+    if (!o.canPlay || letter) element.setAttribute('aria-disabled', 'true');
+  });
+}
+function letterButtons(current, onChange) {
+  for (const letter of ['S', 'O']) {
+    toggle(controls, 'Harf: ' + letter, letter === current, () => {
+      onChange(letter);
       render();
-      controls.querySelector('[aria-pressed=true]').focus();
+      [...controls.querySelectorAll('[aria-pressed]')].find(b => b.textContent.endsWith(letter))?.focus();
     });
   }
-  const grid = board(sosSize, 'SOS tahtası');
-  state.squares.forEach((letter, i) => {
-    const element = cell(grid, sosSize, i, letter, letter || 'boş',
-      state.scored.has(i) ? 'point' : letter ? 'open' : '', () => playSos(i));
-    if (state.over || letter) element.setAttribute('aria-disabled', 'true');
-  });
-  const [one, two] = state.scores;
-  const result = state.over ? (one === two ? 'Berabere.' :
-    'Oyuncu ' + (one > two ? 1 : 2) + ' kazandı.') : 'Sıra Oyuncu ' + (state.turn + 1) + '’de.';
-  status.textContent = state.message + result + ' Skor — Oyuncu 1: ' + one + ', Oyuncu 2: ' + two + '.';
 }
 
-const mineSize = 9;
-const mineCount = 10;
-
-function markMine(index) {
-  if (state.over || state.open.has(index)) return;
-  if (!state.flags.delete(index)) state.flags.add(index);
+// ---------- SOS: aynı cihazda / bilgisayara karşı ----------
+function startLocalSos(vsBot) {
+  app.local.sos = {
+    vsBot, squares: Array(SOS_N ** 2).fill(''), owner: Array(SOS_N ** 2).fill(-1),
+    scores: [0, 0], turn: 0, letter: 'S', over: false, busy: false, last: -1, message: '',
+    names: vsBot ? ['Siz', 'Bilgisayar'] : ['Oyuncu 1', 'Oyuncu 2']
+  };
+}
+function applyLocalSos(s, index, letter) {
+  s.squares[index] = letter;
+  s.last = index;
+  const lines = sosLines(s.squares, index);
+  lines.forEach(line => line.forEach(i => { s.owner[i] = s.turn; }));
+  s.scores[s.turn] += lines.length;
+  const who = s.names[s.turn];
+  if (!lines.length) s.turn = 1 - s.turn;
+  s.over = s.squares.every(Boolean);
+  s.message = lines.length ? who + ' +' + lines.length + ' puan aldı. ' : '';
+}
+function playLocalSos(index) {
+  const s = app.local.sos;
+  if (s.over || s.busy || s.squares[index]) return;
+  applyLocalSos(s, index, s.letter);
+  if (s.vsBot && !s.over && s.turn === 1) { s.busy = true; setTimeout(sosBotTurn, 600); }
   render();
 }
+function sosBotTurn() {
+  const s = app.local.sos;
+  if (app.local.sos !== s || s.over) return;
+  const [index, letter] = sosBotMove(s.squares);
+  applyLocalSos(s, index, letter);
+  if (!s.over && s.turn === 1) setTimeout(sosBotTurn, 600); else s.busy = false;
+  if (app.game === 'sos' && app.mode.sos === 'bot') render();
+}
+function renderLocalSos() {
+  const s = app.local.sos;
+  controls.append(button('Yeni oyun', () => { startLocalSos(s.vsBot); render(); }));
+  if (!s.over) letterButtons(s.letter, letter => { s.letter = letter; });
+  renderSosBoard(content, {
+    squares: s.squares, owner: s.owner, last: s.last, names: s.names,
+    canPlay: !s.over && !s.busy, onPlay: playLocalSos
+  });
+  const [one, two] = s.scores;
+  const result = s.over ? (one === two ? 'Berabere.' : s.names[one > two ? 0 : 1] + ' kazandı.') :
+    s.busy ? 'Bilgisayar düşünüyor…' : 'Sıra: ' + s.names[s.turn] + '.';
+  statusEl.textContent = s.message + result + ' Skor — ' + s.names[0] + ': ' + one + ', ' + s.names[1] + ': ' + two + '.';
+}
 
-function openMine(index) {
-  if (state.over || state.open.has(index) || state.flags.has(index)) return;
-  if (!state.mines.size) {
-    const safe = new Set([index, ...neighbors(index, mineSize)]);
-    const pool = Array.from({ length: mineSize ** 2 }, (_, i) => i).filter(i => !safe.has(i));
-    while (state.mines.size < mineCount) {
-      state.mines.add(pool.splice(random(pool.length), 1)[0]);
-    }
-  }
-  if (state.mines.has(index)) {
-    state.over = true;
-    state.exploded = index;
-  } else {
+// ============================================================
+// MAYIN TARLASI — bireysel
+// ============================================================
+const MINE_LEVELS = {
+  kolay: { label: 'Kolay', size: 9, mines: 10 },
+  orta: { label: 'Orta', size: 12, mines: 24 },
+  zor: { label: 'Zor', size: 16, mines: 40 }
+};
+let mineTimer = null;
+function startMines(level) {
+  level = level || app.local.mayin?.level || 'kolay';
+  const cfg = MINE_LEVELS[level];
+  app.local.mayin = {
+    level, size: cfg.size, count: cfg.mines, mines: new Set(), flags: new Set(), open: new Set(),
+    flagMode: false, exploded: null, over: false, won: false, startedAt: null, endedAt: null
+  };
+}
+function mineBestKey(level) { return 'jf_mayin_best_' + level; }
+function mineBest(level) {
+  try { return Number(localStorage.getItem(mineBestKey(level))) || null; } catch (e) { return null; }
+}
+function markMine(index) {
+  const s = app.local.mayin;
+  if (s.over || s.open.has(index)) return;
+  if (!s.flags.delete(index)) s.flags.add(index);
+  render();
+}
+function revealMines(s, list) {
+  for (const index of list) {
+    if (s.over || s.open.has(index) || s.flags.has(index)) continue;
+    if (s.mines.has(index)) { s.over = true; s.exploded = index; break; }
     const pending = [index];
     while (pending.length) {
       const next = pending.pop();
-      if (state.open.has(next) || state.flags.has(next)) continue;
-      state.open.add(next);
-      const nearby = neighbors(next, mineSize);
-      if (nearby.every(i => !state.mines.has(i))) pending.push(...nearby);
+      if (s.open.has(next) || s.flags.has(next)) continue;
+      s.open.add(next);
+      const nearby = neighbors(next, s.size);
+      if (nearby.every(i => !s.mines.has(i))) pending.push(...nearby);
     }
-    state.over = state.open.size === mineSize ** 2 - mineCount;
+  }
+  if (!s.over && s.open.size === s.size ** 2 - s.count) { s.over = true; s.won = true; }
+  if (s.over) {
+    s.endedAt = now();
+    stopMineTimer();
+    if (s.won) {
+      const seconds = Math.max(1, Math.round((s.endedAt - s.startedAt) / 1000));
+      const best = mineBest(s.level);
+      s.newBest = !best || seconds < best;
+      if (s.newBest) { try { localStorage.setItem(mineBestKey(s.level), seconds); } catch (e) {} }
+    }
+  }
+}
+function openMine(index) {
+  const s = app.local.mayin;
+  if (s.over || s.flags.has(index)) return;
+  if (!s.mines.size) {
+    // İlk tıklanan kare ve komşuları her zaman güvenlidir.
+    const safe = new Set([index, ...neighbors(index, s.size)]);
+    const pool = Array.from({ length: s.size ** 2 }, (_, i) => i).filter(i => !safe.has(i));
+    while (s.mines.size < s.count) s.mines.add(pool.splice(random(pool.length), 1)[0]);
+    s.startedAt = now();
+    startMineTimer();
+  }
+  if (s.open.has(index)) {
+    // Akor: bayrak sayısı tamamsa kapalı komşuları aç
+    const nearby = neighbors(index, s.size);
+    const number = nearby.filter(i => s.mines.has(i)).length;
+    const flags = nearby.filter(i => s.flags.has(i)).length;
+    if (!number || flags !== number) return;
+    revealMines(s, nearby.filter(i => !s.open.has(i) && !s.flags.has(i)));
+  } else {
+    revealMines(s, [index]);
   }
   render();
 }
-
-function renderMines() {
-  if (!state.over) toggle('Bayrak modu', state.flagMode, () => {
-    state.flagMode = !state.flagMode;
-    render();
-    controls.querySelector('[aria-pressed]').focus();
-  });
-  const grid = board(mineSize, 'Mayın tarlası');
-  for (let i = 0; i < mineSize ** 2; i++) {
-    const open = state.open.has(i);
-    const flagged = state.flags.has(i);
-    const mine = state.over && state.mines.has(i);
-    const wrong = state.over && flagged && !mine;
-    const number = open ? neighbors(i, mineSize).filter(j => state.mines.has(j)).length : 0;
-    const symbol = mine ? '✹' : wrong ? '×' : flagged ? '⚑' : number || '';
-    const meaning = mine ? 'mayın' : wrong ? 'yanlış bayrak' : flagged ? 'bayraklı' :
-      open ? number + ' komşu mayın' : 'kapalı';
-    const element = cell(grid, mineSize, i, symbol, meaning,
-      i === state.exploded || wrong ? 'hit' : mine || flagged ? 'flag' : open ? 'open' : '',
-      () => state.flagMode ? markMine(i) : openMine(i), () => markMine(i));
-    if (state.over || open) element.setAttribute('aria-disabled', 'true');
+function mineSeconds(s) {
+  if (!s.startedAt) return 0;
+  return Math.floor(((s.endedAt || now()) - s.startedAt) / 1000);
+}
+function mineStatusText() {
+  const s = app.local.mayin;
+  const best = mineBest(s.level);
+  const bestText = best ? ' · En iyi süre: ' + best + ' sn' : '';
+  if (s.over) {
+    return s.won ? 'Kazandınız! ' + mineSeconds(s) + ' saniyede tüm güvenli kareler açıldı.' +
+      (s.newBest ? ' Yeni rekor!' : bestText) : 'Mayına bastınız. Oyun bitti.' + bestText;
   }
-  status.textContent = state.over ? (state.exploded === null ?
-    'Kazandınız! Tüm güvenli kareler açıldı.' : 'Mayına bastınız. Oyun bitti.') :
-    'Mayın: ' + mineCount + ' · Bayrak: ' + state.flags.size +
-    ' · Açılan güvenli kare: ' + state.open.size + '/' + (mineSize ** 2 - mineCount);
+  return 'Mayın: ' + s.count + ' · Kalan bayrak: ' + (s.count - s.flags.size) + ' · Süre: ' + mineSeconds(s) +
+    ' sn · Açılan: ' + s.open.size + '/' + (s.size ** 2 - s.count) + bestText;
+}
+function startMineTimer() {
+  stopMineTimer();
+  mineTimer = setInterval(() => {
+    if (app.game === 'mayin' && app.local.mayin && !app.local.mayin.over) statusEl.textContent = mineStatusText();
+  }, 1000);
+}
+function stopMineTimer() { if (mineTimer) { clearInterval(mineTimer); mineTimer = null; } }
+function renderMines() {
+  const s = app.local.mayin;
+  controls.append(button('Yeni oyun', () => { startMines(s.level); render(); }));
+  for (const [key, cfg] of Object.entries(MINE_LEVELS)) {
+    toggle(controls, cfg.label + ' (' + cfg.size + '×' + cfg.size + ')', key === s.level, () => {
+      startMines(key); stopMineTimer(); render();
+    });
+  }
+  if (!s.over) toggle(controls, 'Bayrak modu', s.flagMode, () => {
+    s.flagMode = !s.flagMode;
+    render();
+    [...controls.querySelectorAll('[aria-pressed]')].find(b => b.textContent === 'Bayrak modu')?.focus();
+  });
+  const boxes = make('div', 'boards');
+  content.append(boxes);
+  const grid = board(boxes, s.size, 'Mayın tarlası', { width: 'min(100%,' + (s.size * 38) + 'px)' });
+  for (let i = 0; i < s.size ** 2; i++) {
+    const open = s.open.has(i), flagged = s.flags.has(i);
+    const mine = s.over && s.mines.has(i) && !(s.won && flagged);
+    const wrong = s.over && flagged && !s.mines.has(i);
+    const number = open ? neighbors(i, s.size).filter(j => s.mines.has(j)).length : 0;
+    const symbol = mine && !flagged ? '✹' : wrong ? '×' : flagged ? '⚑' : number || '';
+    const meaning = mine && !flagged ? 'mayın' : wrong ? 'yanlış bayrak' : flagged ? 'bayraklı' :
+      open ? number + ' komşu mayın' : 'kapalı';
+    const style = (i === s.exploded || wrong ? 'hit' : (mine || flagged) ? 'flag' : open ? 'open' : '') +
+      (number ? ' n' + number : '');
+    const element = cell(grid, s.size, i, symbol, meaning, style,
+      () => s.flagMode && !open ? markMine(i) : openMine(i), () => markMine(i));
+    const chordable = open && number && !s.over;
+    if (s.over || (open && !chordable)) element.setAttribute('aria-disabled', 'true');
+  }
+  statusEl.textContent = mineStatusText();
 }
 
+// ============================================================
+// ÇEVRİMİÇİ OYUN (Firebase Realtime Database)
+//   clubs/<kod>/games/<oda>        — oyun durumu (kulüpteki herkes görür)
+//   clubs/<kod>/gameSecrets/<oda>/<p0|p1> — Amiral Battı filosu (yalnızca sahibi okur)
+// ============================================================
+const net = { state: 'idle', msg: '', db: null, uid: null, me: null, games: {}, room: null, lobbyQuery: null };
+
+function isPermErr(e) { return e && /permission[_ ]denied/i.test(String(e.code || '') + ' ' + String(e.message || '')); }
+function netError(e) {
+  return isPermErr(e) ? 'Firebase bu işleme izin vermedi. Danışman, güncel database.rules.json dosyasını Firebase Console → Realtime Database → Rules bölümüne yüklemeli.' :
+    'Bağlantı hatası: ' + (e && e.message ? e.message : e);
+}
+function readSession() {
+  if (TEST) return TEST.session;
+  try { return JSON.parse(localStorage.getItem('jf_session') || 'null'); } catch (e) { return null; }
+}
+function signIn() {
+  const auth = FB.auth();
+  return new Promise((resolve, reject) => {
+    const unsubscribe = auth.onAuthStateChanged(user => { if (user) { unsubscribe(); resolve(user); } });
+    auth.signInAnonymously().catch(reject);
+  });
+}
+const dbRef = path => net.db.ref(path);
+async function dbGet(path) { const snap = await dbRef(path).get(); return snap.exists() ? snap.val() : null; }
+const clubPath = rest => 'clubs/' + net.me.club + '/' + rest;
+
+async function connect() {
+  if (net.state !== 'idle') return;
+  const session = readSession();
+  if (!session || !session.clubCode || !session.currentUser) { net.state = 'nologin'; render(); return; }
+  if (!FB) { net.state = 'error'; net.msg = 'Firebase yüklenemedi. İnternet bağlantınızı kontrol edin.'; render(); return; }
+  net.state = 'connecting';
+  render();
+  try {
+    if (!TEST) {
+      let config = EMBEDDED_CONFIG;
+      if (!config.apiKey) { try { config = JSON.parse(localStorage.getItem('jf_firebase_config')) || config; } catch (e) {} }
+      if (!FB.apps.length) FB.initializeApp(config);
+    }
+    const user = await signIn();
+    net.uid = user.uid;
+    net.db = FB.database();
+    const club = session.clubCode;
+    // Ana sayfadaki girişin bu tarayıcıda gerçekten geçerli olduğunu doğrula
+    const ok = session.isAdmin
+      ? await dbGet('clubs/' + club + '/admins/' + net.uid).catch(() => null)
+      : await dbGet('clubs/' + club + '/memberUids/' + session.currentUser.id + '/' + net.uid).catch(() => null);
+    if (!ok) {
+      net.state = 'nologin';
+      net.msg = 'Oturumunuz bu tarayıcıda doğrulanamadı. Ana sayfadan çıkış yapıp yeniden giriş yapın.';
+      render();
+      return;
+    }
+    let team = '';
+    if (!session.isAdmin && session.currentTeamId) {
+      const t = await dbGet('clubs/' + club + '/teamList/' + session.currentTeamId).catch(() => null);
+      team = (t && t.name) || '';
+    }
+    net.me = {
+      club, isAdmin: !!session.isAdmin,
+      id: session.isAdmin ? 'admin' : session.currentUser.id,
+      name: session.isAdmin ? 'Danışman' : (session.currentUser.name || 'Öğrenci'),
+      team: session.isAdmin ? 'Danışman' : team
+    };
+    whoEl.textContent = '👤 ' + net.me.name + (team ? ' · ' + team : '');
+    net.lobbyQuery = dbRef(clubPath('games')).orderByChild('createdAt').limitToLast(100);
+    net.lobbyQuery.on('value', snap => {
+      net.games = snap.val() || {};
+      net.state = 'ready';
+      if (isOnlineView() && !net.room) render();
+    }, e => {
+      net.state = 'error';
+      net.msg = netError(e);
+      render();
+    });
+  } catch (e) {
+    console.error(e);
+    net.state = 'error';
+    net.msg = (e && (e.code === 'auth/admin-restricted-operation' || e.code === 'auth/operation-not-allowed'))
+      ? 'Firebase’de Anonim giriş kapalı (danışman açmalı).' : netError(e);
+    render();
+  }
+}
+const isOnlineView = () => app.game !== 'mayin' && app.mode[app.game] === 'online';
+const playerIndex = g => !g || !g.players || !net.me ? -1 :
+  g.players.p0?.memberId === net.me.id ? 0 : g.players.p1?.memberId === net.me.id ? 1 : -1;
+const playerName = (g, i) => g.players?.[P(i)]?.name || 'Rakip';
+
+async function createRoom(type) {
+  const ref = dbRef(clubPath('games')).push();
+  const game = {
+    id: ref.key, type, status: 'waiting', createdAt: now(), updatedAt: now(), createdBy: net.me.id, turn: 0,
+    players: { p0: { memberId: net.me.id, name: net.me.name, team: net.me.team, online: true } }
+  };
+  if (type === 'sos') Object.assign(game, { board: '.'.repeat(SOS_N ** 2), owner: '.'.repeat(SOS_N ** 2), scores: { p0: 0, p1: 0 } });
+  try {
+    await ref.set(game);
+    openRoom(ref.key);
+  } catch (e) { alertNet(e); }
+}
+async function joinRoom(id) {
+  const me = net.me;
+  try {
+    const result = await dbRef(clubPath('games/' + id)).transaction(g => {
+      if (!g) return g;
+      if (g.status !== 'waiting' || g.players?.p1 || g.players?.p0?.memberId === me.id) return;
+      g.players.p1 = { memberId: me.id, name: me.name, team: me.team, online: true };
+      if (g.type === 'sos') { g.status = 'playing'; g.turn = random(2); g.startedAt = now(); }
+      else g.status = 'placing';
+      g.updatedAt = now();
+      return g;
+    });
+    if (!result.committed) { flash('Bu odaya başka biri katıldı ya da oda kapandı.'); return; }
+    openRoom(id);
+  } catch (e) { alertNet(e); }
+}
+function openRoom(id) {
+  closeRoom();
+  const room = { id, ref: dbRef(clubPath('games/' + id)), data: null, me: -1, ships: null, locked: false,
+    secretChecked: false, presence: false, resolving: false, revealed: false, busy: false };
+  net.room = room;
+  room.handler = room.ref.on('value', snap => {
+    if (net.room !== room) return;
+    room.data = snap.val();
+    if (!room.data) { net.room = null; flash('Oda kapatıldı.'); render(); return; }
+    room.me = playerIndex(room.data);
+    afterRoomUpdate(room);
+    render();
+  }, e => { if (net.room === room) { net.room = null; alertNet(e); render(); } });
+  render();
+}
+function closeRoom() {
+  const room = net.room;
+  if (!room) return;
+  room.ref.off('value', room.handler);
+  if (room.presence && room.me >= 0) {
+    const ref = room.ref.child('players/' + P(room.me) + '/online');
+    ref.onDisconnect().cancel();
+    if (room.data && room.data.players) ref.set(false).catch(() => {});
+  }
+  net.room = null;
+  document.title = 'Oyunlar | JellyFish';
+}
+function afterRoomUpdate(room) {
+  const g = room.data;
+  if (room.me < 0) return;
+  // Çevrimiçi göstergesi: sekme kapanınca otomatik "çevrimdışı" olur
+  if (!room.presence) {
+    room.presence = true;
+    const ref = room.ref.child('players/' + P(room.me) + '/online');
+    ref.onDisconnect().set(false);
+    if (!g.players[P(room.me)].online) ref.set(true).catch(() => {});
+  }
+  if (g.type === 'amiral') {
+    if (!room.secretChecked) {
+      room.secretChecked = true;
+      dbGet(clubPath('gameSecrets/' + room.id + '/' + P(room.me))).then(secret => {
+        if (net.room !== room) return;
+        if (secret) { room.ships = JSON.parse(secret); room.locked = true; }
+        else if (!room.ships) room.ships = makeShips();
+        afterRoomUpdate(room);
+        render();
+      }).catch(e => { room.secretChecked = false; alertNet(e); });
+    }
+    if (room.locked && g.status === 'playing') resolveIncoming(room);
+    if (room.locked && g.status === 'done' && !room.revealed && !g.reveal?.[P(room.me)]) {
+      room.revealed = true;
+      room.ref.child('reveal/' + P(room.me)).set(JSON.stringify(room.ships)).catch(() => {});
+    }
+  }
+  const myTurn = g.status === 'playing' && g.turn === room.me;
+  document.title = (myTurn && document.hidden ? '● Sıra sizde! | ' : '') + 'Oyunlar | JellyFish';
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) document.title = 'Oyunlar | JellyFish';
+});
+
+// Rakibin atışlarını kendi (gizli) filonuza göre yanıtlar.
+function resolveIncoming(room) {
+  const opp = 1 - room.me;
+  const pending = Object.values(room.data.shots?.[P(opp)] || {}).includes('p');
+  if (!pending || room.resolving) return;
+  room.resolving = true;
+  const ships = room.ships, me = room.me;
+  room.ref.transaction(g => {
+    if (!g) return g;
+    if (g.status !== 'playing') return;
+    const keyed = g.shots?.[P(opp)] || {};
+    const map = shotsToMap(keyed);
+    const waiting = Object.keys(map).filter(i => map[i] === 'p').map(Number);
+    if (!waiting.length) return;
+    let turn = g.turn, last = null;
+    for (const index of waiting) {
+      const result = resolveShot(ships, map, index);
+      if (!result.hit) turn = me;
+      last = { by: opp, index, result: result.sunk ? 's' : result.hit ? 'h' : 'm' };
+    }
+    g.shots = g.shots || {};
+    g.shots[P(opp)] = mapToShots(map);
+    g.sunk = Object.assign({ p0: 0, p1: 0 }, g.sunk || {});
+    g.sunk[P(opp)] = sunkCount(ships, map);
+    g.last = last;
+    if (allSunk(ships, map)) { g.status = 'done'; g.winner = opp; g.finishedAt = now(); }
+    else g.turn = turn;
+    g.updatedAt = now();
+    return g;
+  }).catch(e => alertNet(e)).finally(() => {
+    room.resolving = false;
+    if (net.room === room && room.data) {
+      const still = Object.values(room.data.shots?.[P(opp)] || {}).includes('p');
+      if (still && room.data.status === 'playing') resolveIncoming(room);
+    }
+  });
+}
+function onlineFire(index) {
+  const room = net.room, me = room.me;
+  if (room.busy) return;
+  room.busy = true;
+  room.ref.transaction(g => {
+    if (!g) return g;
+    if (g.status !== 'playing' || g.turn !== me) return;
+    const mine = g.shots?.[P(me)] || {};
+    if (Object.values(mine).includes('p') || mine['c' + index]) return;
+    g.shots = g.shots || {};
+    g.shots[P(me)] = Object.assign({}, mine, { ['c' + index]: 'p' });
+    g.updatedAt = now();
+    return g;
+  }).catch(e => alertNet(e)).finally(() => { room.busy = false; });
+}
+async function readyUp(room) {
+  if (room.busy) return;
+  room.busy = true;
+  render();
+  try {
+    try {
+      await dbRef(clubPath('gameSecrets/' + room.id + '/' + P(room.me))).set(JSON.stringify(room.ships));
+    } catch (e) {
+      // Filo daha önce (örneğin başka sekmede) kilitlenmişse onu kullan
+      const secret = await dbGet(clubPath('gameSecrets/' + room.id + '/' + P(room.me))).catch(() => null);
+      if (!secret) throw e;
+      room.ships = JSON.parse(secret);
+    }
+    room.locked = true;
+    const me = room.me;
+    await room.ref.transaction(g => {
+      if (!g) return g;
+      if (g.status === 'done' || g.status === 'playing') return;
+      g.ready = Object.assign({}, g.ready || {}, { [P(me)]: true });
+      if (g.players.p1 && g.ready.p0 && g.ready.p1) { g.status = 'playing'; g.turn = random(2); g.startedAt = now(); }
+      g.updatedAt = now();
+      return g;
+    });
+  } catch (e) { alertNet(e); }
+  room.busy = false;
+  render();
+}
+function onlineSosMove(index) {
+  const room = net.room, me = room.me, letter = app.sosLetter || 'S';
+  if (room.busy) return;
+  room.busy = true;
+  room.ref.transaction(g => {
+    if (!g) return g;
+    if (g.status !== 'playing' || g.turn !== me) return;
+    const squares = g.board.split('').map(c => c === '.' ? '' : c);
+    if (squares[index]) return;
+    squares[index] = letter;
+    const lines = sosLines(squares, index);
+    const owner = g.owner.split('');
+    lines.forEach(line => line.forEach(i => { owner[i] = String(me); }));
+    g.board = squares.map(c => c || '.').join('');
+    g.owner = owner.join('');
+    g.scores = Object.assign({ p0: 0, p1: 0 }, g.scores || {});
+    g.scores[P(me)] += lines.length;
+    g.last = { by: me, index, points: lines.length };
+    if (!lines.length) g.turn = 1 - me;
+    if (squares.every(Boolean)) {
+      g.status = 'done';
+      g.winner = g.scores.p0 === g.scores.p1 ? -1 : g.scores.p0 > g.scores.p1 ? 0 : 1;
+      g.finishedAt = now();
+    }
+    g.updatedAt = now();
+    return g;
+  }).catch(e => alertNet(e)).finally(() => { room.busy = false; });
+}
+async function resign(room) {
+  if (!confirmAction('Oyundan çekilmek istediğinize emin misiniz? Rakibiniz kazanmış sayılır.')) return;
+  const me = room.me;
+  try {
+    await room.ref.transaction(g => {
+      if (!g) return g;
+      if (g.status === 'done') return;
+      g.status = 'done'; g.winner = 1 - me; g.resigned = me; g.finishedAt = now(); g.updatedAt = now();
+      return g;
+    });
+  } catch (e) { alertNet(e); }
+}
+async function cancelRoom(id) {
+  try {
+    if (net.room && net.room.id === id) closeRoom();
+    await dbRef(clubPath('gameSecrets/' + id + '/p0')).remove().catch(() => {});
+    await dbRef(clubPath('games/' + id)).remove();
+    render();
+  } catch (e) { alertNet(e); }
+}
+async function cleanupGames() {
+  const old = Object.values(net.games).filter(g => g && g.id && (
+    (g.status === 'done' && now() - (g.updatedAt || 0) > 86400000) ||
+    (g.status !== 'done' && now() - (g.updatedAt || 0) > 3 * 86400000)));
+  if (!old.length) { flash('Temizlenecek eski oyun yok.'); return; }
+  if (!confirmAction(old.length + ' eski oyun silinsin mi? (1 günden eski biten, 3 günden eski yarım kalan oyunlar)')) return;
+  const updates = {};
+  old.forEach(g => { updates[clubPath('games/' + g.id)] = null; updates[clubPath('gameSecrets/' + g.id)] = null; });
+  try { await dbRef('').update(updates); flash(old.length + ' eski oyun silindi.'); } catch (e) { alertNet(e); }
+}
+function confirmAction(text) { return TEST ? true : window.confirm(text); }
+let flashMessage = '', flashTimer = null;
+function flash(text) {
+  flashMessage = text;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flashMessage = ''; if (isOnlineView()) render(); }, 5000);
+  render();
+}
+function alertNet(e) { console.error(e); flash(netError(e)); }
+
+// ---------- Çevrimiçi: ekranlar ----------
+function renderOnline() {
+  if (flashMessage) content.append(make('p', 'notice', flashMessage));
+  if (net.state === 'idle') queueMicrotask(connect);
+  if (net.state === 'idle' || net.state === 'connecting') { statusEl.textContent = 'Bağlanılıyor…'; return; }
+  if (net.state === 'nologin') {
+    const box = make('div', 'notice');
+    box.append(make('p', '', net.msg || 'Çevrimiçi oynamak için önce JellyFish’e giriş yapın (Takım Üyesi girişi).'));
+    const link = make('a', '', 'JellyFish’e giriş yap →');
+    link.href = './index.html';
+    box.append(link);
+    box.append(make('p', 'muted', 'Giriş yapmadan da “Bilgisayara karşı” oynayabilirsiniz.'));
+    content.append(box);
+    statusEl.textContent = '';
+    return;
+  }
+  if (net.state === 'error') {
+    content.append(make('p', 'notice error', net.msg));
+    controls.append(button('Tekrar dene', () => { net.state = 'idle'; render(); }));
+    statusEl.textContent = '';
+    return;
+  }
+  if (net.room && net.room.data) renderRoom(net.room);
+  else if (net.room) statusEl.textContent = 'Oda açılıyor…';
+  else renderLobby();
+}
+function roomLine(list, g, actions) {
+  const li = make('li');
+  const info = make('div');
+  const p0 = g.players?.p0, p1 = g.players?.p1;
+  const names = (p0 ? p0.name + (p0.team ? ' (' + p0.team + ')' : '') : '?') +
+    (p1 ? ' — ' + p1.name + (p1.team ? ' (' + p1.team + ')' : '') : '');
+  info.append(make('strong', '', names));
+  const states = { waiting: 'rakip bekliyor', placing: 'gemiler yerleştiriliyor', playing: 'oynanıyor', done: 'bitti' };
+  info.append(make('small', '', ' · Oda ' + g.id.slice(-5) + ' · ' + (states[g.status] || g.status) + ' · ' + ago(g.updatedAt)));
+  const buttons = make('div', 'controls');
+  buttons.style.margin = '0';
+  actions.forEach(([label, action, cls]) => buttons.append(button(label, action, cls)));
+  li.append(info, buttons);
+  list.append(li);
+}
+function renderLobby() {
+  const type = app.game;
+  controls.append(button('+ Yeni oda aç', () => createRoom(type), 'primary'));
+  if (net.me.isAdmin) controls.append(button('Eski oyunları temizle', cleanupGames));
+  const games = Object.values(net.games).filter(g => g && g.id && g.type === type && g.players)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const mine = games.filter(g => playerIndex(g) >= 0 && (g.status !== 'done' || now() - (g.updatedAt || 0) < 86400000));
+  const open = games.filter(g => g.status === 'waiting' && playerIndex(g) < 0 && now() - (g.createdAt || 0) < 12 * 3600000);
+  const live = games.filter(g => (g.status === 'playing' || g.status === 'placing') && playerIndex(g) < 0 && now() - (g.updatedAt || 0) < 3600000);
+
+  content.append(make('h3', '', 'Oyunlarım'));
+  if (mine.length) {
+    const list = make('ul', 'list');
+    mine.forEach(g => {
+      const me = playerIndex(g);
+      const actions = [];
+      if (g.status === 'done') actions.push(['Sonucu gör', () => openRoom(g.id)]);
+      else actions.push([g.status === 'playing' && g.turn === me ? 'Devam et — sıra sizde!' : 'Devam et', () => openRoom(g.id), 'primary']);
+      if (g.status === 'waiting' && me === 0) actions.push(['Odayı kapat', () => cancelRoom(g.id)]);
+      roomLine(list, g, actions);
+    });
+    content.append(list);
+  } else content.append(make('p', 'muted', 'Henüz oyununuz yok. “Yeni oda aç” ile başlayın; arkadaşınız bu listeden odanıza katılabilir.'));
+
+  content.append(make('h3', '', 'Katılabileceğiniz odalar'));
+  if (open.length) {
+    const list = make('ul', 'list');
+    open.forEach(g => roomLine(list, g, [['Katıl', () => joinRoom(g.id), 'primary']]));
+    content.append(list);
+  } else content.append(make('p', 'muted', 'Şu an rakip bekleyen oda yok.'));
+
+  if (live.length) {
+    content.append(make('h3', '', 'Süren oyunlar (izleyebilirsiniz)'));
+    const list = make('ul', 'list');
+    live.forEach(g => roomLine(list, g, [['İzle', () => openRoom(g.id)]]));
+    content.append(list);
+  }
+  statusEl.textContent = open.length ? open.length + ' oda rakip bekliyor.' : 'Bir oda açın ya da arkadaşınızın açmasını bekleyin.';
+}
+function renderPlayers(g, extra, colored) {
+  const box = make('div', 'players');
+  [0, 1].forEach(i => {
+    const p = g.players?.[P(i)];
+    const chip = make('div', 'player' + (colored ? ' c' + i : '') + (g.status === 'playing' && g.turn === i ? ' turn' : ''));
+    const dot = make('span', 'dot' + (p && p.online ? ' on' : ''));
+    dot.setAttribute('aria-hidden', 'true');
+    chip.append(dot, document.createTextNode(p ? p.name : 'Rakip bekleniyor…'));
+    if (p) chip.append(make('small', '', (p.team || '') + (p.online ? ' · çevrimiçi' : ' · çevrimdışı') + (extra ? ' · ' + extra(i) : '')));
+    box.append(chip);
+  });
+  content.append(box);
+}
+function renderRoom(room) {
+  const g = room.data, me = room.me, opp = 1 - me;
+  controls.append(button('← Odalar', () => { closeRoom(); render(); }));
+  if (me >= 0 && (g.status === 'playing' || g.status === 'placing')) controls.append(button('Pes et', () => resign(room), 'danger'));
+  if (me === 0 && g.status === 'waiting') controls.append(button('Odayı kapat', () => cancelRoom(g.id), 'danger'));
+  content.append(make('p', 'muted', 'Oda ' + g.id.slice(-5) + (me < 0 ? ' · izleyici olarak bakıyorsunuz' : '')));
+  let result = '';
+  if (g.status === 'done') {
+    if (g.winner === -1) result = 'Oyun berabere bitti.';
+    else if (me >= 0) result = g.winner === me ? 'Tebrikler, kazandınız! 🎉' : playerName(g, g.winner) + ' kazandı.';
+    else result = playerName(g, g.winner) + ' kazandı.';
+    if (g.resigned === 0 || g.resigned === 1) result += ' (' + playerName(g, g.resigned) + ' oyundan çekildi.)';
+  }
+  if (g.type === 'sos') renderOnlineSos(room, result);
+  else renderOnlineBattle(room, result);
+  if (me >= 0 && g.status === 'playing' && g.players?.[P(opp)] && !g.players[P(opp)].online) {
+    content.append(make('p', 'muted', 'Rakibiniz şu an çevrimdışı görünüyor. Hamleleriniz kaydedilir; döndüğünde oyun kaldığı yerden sürer.'));
+  }
+}
+function renderOnlineSos(room, result) {
+  const g = room.data, me = room.me;
+  const scores = Object.assign({ p0: 0, p1: 0 }, g.scores || {});
+  renderPlayers(g, i => scores[P(i)] + ' puan', true);
+  const myTurn = g.status === 'playing' && g.turn === me;
+  if (me >= 0 && g.status === 'playing') letterButtons(app.sosLetter || 'S', letter => { app.sosLetter = letter; });
+  const squares = (g.board || '').split('').map(c => c === '.' ? '' : c);
+  const owner = (g.owner || '').split('').map(c => c === '.' ? -1 : Number(c));
+  renderSosBoard(content, {
+    squares, owner, last: g.last ? g.last.index : -1, names: [playerName(g, 0), playerName(g, 1)],
+    canPlay: myTurn && !room.busy, onPlay: me >= 0 ? onlineSosMove : null
+  });
+  let text;
+  if (g.status === 'waiting') text = 'Rakip bekleniyor… Arkadaşınız “Oyunlar → SOS → Çevrimiçi” listesinden odanıza katılabilir.';
+  else if (g.status === 'done') text = result;
+  else if (me < 0) text = 'Sıra: ' + playerName(g, g.turn) + '.';
+  else text = myTurn ? 'Sıra sizde. Harf seçip boş bir kareye dokunun.' : 'Sıra ' + playerName(g, g.turn) + '’de. Hamlesi bekleniyor…';
+  const lastText = g.last && g.last.points ? playerName(g, g.last.by) + ' +' + g.last.points + ' puan aldı. ' : '';
+  statusEl.textContent = (g.status === 'playing' ? lastText : '') + text;
+}
+function renderOnlineBattle(room, result) {
+  const g = room.data, me = room.me, opp = 1 - me;
+  const sunk = Object.assign({ p0: 0, p1: 0 }, g.sunk || {});
+  const ships = BS.lengths.length;
+  renderPlayers(g, i => g.status === 'playing' || g.status === 'done' ? 'batırdığı gemi ' + sunk[P(i)] + '/' + ships :
+    (g.ready?.[P(i)] ? 'hazır' : 'hazırlanıyor'));
+  if (me < 0) {
+    renderBattleBoards(content, {
+      enemyLabel: playerName(g, 0) + ' atışları', outgoing: shotsToMap(g.shots?.p0), canFire: false,
+      ownLabel: null
+    });
+    renderBattleBoards(content, {
+      enemyLabel: playerName(g, 1) + ' atışları', outgoing: shotsToMap(g.shots?.p1), canFire: false,
+      ownLabel: null
+    });
+    statusEl.textContent = g.status === 'done' ? result : g.status === 'playing' ? 'Sıra: ' + playerName(g, g.turn) + '.' : 'Oyuncular gemilerini yerleştiriyor.';
+    return;
+  }
+  if (!room.ships) { statusEl.textContent = 'Filonuz yükleniyor…'; return; }
+  const outgoing = shotsToMap(g.shots?.[P(me)]);
+  const incoming = shotsToMap(g.shots?.[P(opp)]);
+  if (g.status === 'waiting' || g.status === 'placing') {
+    if (!room.locked) {
+      controls.append(button('Karıştır', () => { room.ships = makeShips(); render(); }));
+      const ready = button(room.busy ? 'Kaydediliyor…' : 'Hazırım', () => readyUp(room), 'primary');
+      ready.disabled = room.busy;
+      controls.append(ready);
+    }
+    renderBattleBoards(content, { ownLabel: 'Sizin filonuz', ownShips: room.ships, incoming: {} });
+    statusEl.textContent = !room.locked
+      ? 'Gemilerinizi “Karıştır” ile istediğiniz gibi yerleştirin, sonra “Hazırım”a basın.' +
+        (g.status === 'waiting' ? ' (Rakip henüz katılmadı.)' : '')
+      : g.status === 'waiting' ? 'Hazırsınız. Rakibin odaya katılması bekleniyor…' : 'Hazırsınız. Rakibin gemilerini yerleştirmesi bekleniyor…';
+    return;
+  }
+  const pendingMine = Object.values(outgoing).includes('p');
+  const myTurn = g.status === 'playing' && g.turn === me;
+  let enemyReveal = null;
+  if (g.status === 'done' && g.reveal?.[P(opp)]) { try { enemyReveal = JSON.parse(g.reveal[P(opp)]); } catch (e) {} }
+  renderBattleBoards(content, {
+    enemyLabel: playerName(g, opp) + ' filosu', outgoing, enemyReveal,
+    canFire: myTurn && !pendingMine && !room.busy, onFire: onlineFire,
+    ownLabel: 'Sizin filonuz', ownShips: room.ships, incoming
+  });
+  const words = { m: 'su', h: 'isabet', s: 'gemi battı' };
+  let lastText = '';
+  if (g.last && g.status === 'playing') {
+    lastText = (g.last.by === me ? 'Atışınız: ' : playerName(g, opp) + ' atışı: ') + (words[g.last.result] || '') + '. ';
+  }
+  statusEl.textContent = g.status === 'done' ? result :
+    lastText + (pendingMine ? 'Atışınız rakibe iletildi, yanıt bekleniyor…' :
+      myTurn ? 'Sıra sizde. Rakip tahtasında bir kareye atış yapın.' : 'Sıra ' + playerName(g, opp) + '’de. Atışı bekleniyor…');
+}
+
+// ============================================================
+// GENEL ÇİZİM
+// ============================================================
 function render() {
-  const focus = document.activeElement?.dataset.focus;
-  controls.replaceChildren(button('Yeni oyun', () => {
-    start(state.game);
-    controls.firstElementChild.focus();
-  }));
-  boards.replaceChildren();
-  ({ amiral: renderFleet, sos: renderSos, mayin: renderMines })[state.game]();
-  if (focus) [...boards.querySelectorAll('[data-focus]')]
+  const focus = document.activeElement?.dataset?.focus;
+  controls.replaceChildren();
+  content.replaceChildren();
+  modesEl.replaceChildren();
+  const game = app.game;
+  // SOS biçimi değişince yerel oyunu uygun şekilde yeniden başlat
+  if (game === 'sos' && app.mode.sos !== 'online' && app.local.sos && app.local.sos.vsBot !== (app.mode.sos === 'bot')) {
+    startLocalSos(app.mode.sos === 'bot');
+  }
+  for (const [mode, label] of MODES[game]) {
+    toggle(modesEl, label, app.mode[game] === mode, () => {
+      if (app.mode[game] === mode) return;
+      if (net.room) closeRoom();
+      app.mode[game] = mode;
+      render();
+    });
+  }
+  helpEl.textContent = game === 'mayin' ? HELP.mayin : HELP[game][app.mode[game]];
+  if (game === 'mayin') renderMines();
+  else if (app.mode[game] === 'online') renderOnline();
+  else if (game === 'amiral') renderBotBattle();
+  else renderLocalSos();
+  if (focus) [...content.querySelectorAll('[data-focus]')]
     .find(element => element.dataset.focus === focus)?.focus({ preventScroll: true });
 }
-
-function start(game) {
-  state = { game, over: false };
-  if (game === 'amiral') Object.assign(state, {
-    fleet: makeFleet(), enemy: makeFleet(), shots: new Set(), enemyShots: new Set(),
-    hits: 0, enemyHits: 0, message: 'Atış için rakip tahtasında bir kare seçin.'
-  });
-  if (game === 'sos') Object.assign(state, {
-    squares: Array(sosSize ** 2).fill(''), scored: new Set(),
-    scores: [0, 0], turn: 0, letter: 'S', message: ''
-  });
-  if (game === 'mayin') Object.assign(state, {
-    mines: new Set(), flags: new Set(), open: new Set(), flagMode: false, exploded: null
-  });
-  document.querySelector('#title').textContent = titles[game];
-  document.querySelector('#help').textContent = help[game];
+function selectGame(game) {
+  if (net.room) closeRoom();
+  app.game = game;
+  titleEl.textContent = TITLES[game];
   gameButtons.forEach(element => element.setAttribute('aria-pressed', element.dataset.game === game));
+  if (game === 'amiral' && !app.local.amiral) startBotBattle();
+  if (game === 'sos' && (!app.local.sos || app.local.sos.vsBot !== (app.mode.sos === 'bot'))) startLocalSos(app.mode.sos === 'bot');
+  if (game === 'mayin' && !app.local.mayin) startMines('kolay');
   render();
 }
-
 gameButtons.forEach(element => element.addEventListener('click', () => {
-  if (state.game !== element.dataset.game) start(element.dataset.game);
+  if (app.game !== element.dataset.game) selectGame(element.dataset.game);
 }));
-start('amiral');
+window.addEventListener('beforeunload', () => closeRoom());
+selectGame(location.hash === '#sos' ? 'sos' : location.hash === '#mayin' ? 'mayin' : 'amiral');
 </script>
 </body>
 </html>

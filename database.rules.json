@@ -189,6 +189,48 @@
               ".write": "auth != null && newData.isNumber() && root.child('clubs').child($code).child('memberUids').child($memberId).child(auth.uid).exists()"
             }
           }
+        },
+        "games": {
+          ".read": "auth != null && (root.child('clubs').child($code).child('admins').child(auth.uid).exists() || (root.child('clubs').child($code).child('uidMember').child(auth.uid).exists() && root.child('clubs').child($code).child('memberUids').child(root.child('clubs').child($code).child('uidMember').child(auth.uid).val()).child(auth.uid).exists()))",
+          ".indexOn": [
+            "createdAt"
+          ],
+          "$gid": {
+            ".write": "auth != null && (root.child('clubs').child($code).child('admins').child(auth.uid).exists() || (root.child('clubs').child($code).child('uidMember').child(auth.uid).exists() && root.child('clubs').child($code).child('memberUids').child(root.child('clubs').child($code).child('uidMember').child(auth.uid).val()).child(auth.uid).exists())) && ((!data.exists() && (newData.child('players').child('p0').child('memberId').isString() && ((newData.child('players').child('p0').child('memberId').val() === 'admin' && root.child('clubs').child($code).child('admins').child(auth.uid).exists()) || (newData.child('players').child('p0').child('memberId').val() !== 'admin' && root.child('clubs').child($code).child('memberUids').child(newData.child('players').child('p0').child('memberId').val()).child(auth.uid).exists())))) || (data.exists() && ((data.child('players').child('p0').child('memberId').isString() && ((data.child('players').child('p0').child('memberId').val() === 'admin' && root.child('clubs').child($code).child('admins').child(auth.uid).exists()) || (data.child('players').child('p0').child('memberId').val() !== 'admin' && root.child('clubs').child($code).child('memberUids').child(data.child('players').child('p0').child('memberId').val()).child(auth.uid).exists()))) || (data.child('players').child('p1').child('memberId').isString() && ((data.child('players').child('p1').child('memberId').val() === 'admin' && root.child('clubs').child($code).child('admins').child(auth.uid).exists()) || (data.child('players').child('p1').child('memberId').val() !== 'admin' && root.child('clubs').child($code).child('memberUids').child(data.child('players').child('p1').child('memberId').val()).child(auth.uid).exists()))))) || (data.exists() && newData.exists() && data.child('status').val() === 'waiting' && !data.child('players').child('p1').exists() && (newData.child('players').child('p1').child('memberId').isString() && ((newData.child('players').child('p1').child('memberId').val() === 'admin' && root.child('clubs').child($code).child('admins').child(auth.uid).exists()) || (newData.child('players').child('p1').child('memberId').val() !== 'admin' && root.child('clubs').child($code).child('memberUids').child(newData.child('players').child('p1').child('memberId').val()).child(auth.uid).exists())))) || (!newData.exists() && root.child('clubs').child($code).child('admins').child(auth.uid).exists()))",
+            ".validate": "newData.hasChildren(['id', 'type', 'status', 'players', 'createdAt']) && newData.child('id').val() === $gid && (newData.child('type').val() === 'amiral' || newData.child('type').val() === 'sos')",
+            "players": {
+              "$p": {
+                ".validate": "($p === 'p0' || $p === 'p1') && newData.hasChildren(['memberId', 'name'])",
+                "memberId": {
+                  ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
+                },
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                }
+              }
+            },
+            "board": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "owner": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "reveal": {
+              "$p": {
+                ".validate": "newData.isString() && newData.val().length <= 500"
+              }
+            }
+          }
+        },
+        "gameSecrets": {
+          "$gid": {
+            ".write": "auth != null && !newData.exists() && root.child('clubs').child($code).child('admins').child(auth.uid).exists()",
+            "$p": {
+              ".read": "auth != null && (root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').isString() && ((root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').val() === 'admin' && root.child('clubs').child($code).child('admins').child(auth.uid).exists()) || (root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').val() !== 'admin' && root.child('clubs').child($code).child('memberUids').child(root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').val()).child(auth.uid).exists())))",
+              ".write": "auth != null && (root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').isString() && ((root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').val() === 'admin' && root.child('clubs').child($code).child('admins').child(auth.uid).exists()) || (root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').val() !== 'admin' && root.child('clubs').child($code).child('memberUids').child(root.child('clubs').child($code).child('games').child($gid).child('players').child($p).child('memberId').val()).child(auth.uid).exists()))) && (!data.exists() || !newData.exists())",
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            }
+          }
         }
       }
     }

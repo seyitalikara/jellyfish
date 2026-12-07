@@ -40,6 +40,18 @@ Hiçbir şey indirmenize gerek yok.
 - Geri bildirim gelince bildirim alırsınız. Danışmanın yorumu ve varsa yorumlu dosyası raporun altında görünür.
 - **Revizyon istendi** ise **Revize sürüm yükle** düğmesiyle düzeltilmiş sürümü gönderin.
 
+### 🎮 Oyunlar
+
+Sol menüdeki **Oyunlar** bağlantısından açılır.
+
+- **Amiral Battı** ve **SOS** öğrenciler arasında **çevrimiçi** oynanır (başka takımdan arkadaşlarınızla da). Önce JellyFish'e giriş yapmış olmanız gerekir.
+  1. **Çevrimiçi** sekmesinde **+ Yeni oda aç**'a basın.
+  2. Arkadaşınız aynı oyunun **Katılabileceğiniz odalar** listesinden odanıza katılır.
+  3. Amiral Battı'da gemilerinizi **Karıştır** ile yerleştirip **Hazırım**'a basın. İsabet eden tekrar atar. Gemiler birbirine değmez.
+  4. Sıra size geldiğinde sekme başlığında **● Sıra sizde!** yazar. Oyunu yarıda bırakırsanız **Oyunlarım** listesinden devam edebilirsiniz.
+- İki oyun için de **Bilgisayara karşı** alıştırma modu var. SOS ayrıca **aynı cihazda iki kişi** oynanabilir.
+- **Mayın Tarlası** bireyseldir: Kolay / Orta / Zor seviyeler, süre ve kişisel en iyi süre. Telefonda bayrak için kareye **uzun dokunun**.
+
 Telefonda: bağlantıyı açın, ardından tarayıcı menüsünden "Ana ekrana ekle"yi seçin.
 
 ## 🧑‍🏫 Danışman için
@@ -84,7 +96,7 @@ Takım ekranında **Üyeler** → öğrencinin yanındaki **Şifre sıfırla**. 
 GitHub Pages ile yayınlama:
 
 1. GitHub'da `JellyFish` adında **public** bir depo oluşturun.
-2. `index.html`, `database.rules.json`, `README.md`, `FIREBASE_KURULUM.md` dosyalarını yükleyin ("Add file → Upload files").
+2. `index.html`, `jellyfish-oyunlar.html`, `database.rules.json`, `README.md`, `FIREBASE_KURULUM.md` dosyalarını yükleyin ("Add file → Upload files").
 3. Depoda **Settings → Pages → Branch: `main` / `(root)` → Save**.
 4. 1-2 dakika sonra uygulama `https://KULLANICI-ADI.github.io/JellyFish/` adresinde yayında olur. Bu bağlantıyı öğrencilerle paylaşın.
 
@@ -100,6 +112,7 @@ GitHub Pages ile yayınlama:
   - Öğrenci yalnızca **kendi oluşturduğu görevi** ve **kendi yüklediği belgeyi** silebilir. Danışman hepsini silebilir.
   - **Duyurular ve paylaşılan dosyalar** yalnızca hedeflenen takımların öğrencilerine açıktır. Duyuru göndermek ve silmek yalnızca danışmana açıktır.
   - **Raporlar ve dosyaları** yalnızca raporu gönderen öğrenci ve danışman tarafından okunabilir. Geri bildirimi yalnızca danışman yazabilir.
+  - **Oyunlar** yalnızca kulübe giriş yapmış kişilere açıktır. Bir oyuna yalnızca iki oyuncusu hamle yapabilir; Amiral Battı'da her oyuncunun filosu yalnızca kendisi tarafından okunabilir. Danışman eski oyunları **Eski oyunları temizle** ile silebilir.
   - Danışman ve öğrenci şifreleri veritabanında açık metin olarak tutulmaz. Yalnızca SHA-256 özeti saklanır ve bu özeti kimse okuyamaz.
 - Kulüp kodunu yalnızca kendi öğrencilerinizle paylaşın.
 
@@ -108,5 +121,6 @@ GitHub Pages ile yayınlama:
 | Dosya | Açıklama |
 |---|---|
 | `index.html` | Uygulamanın tamamı (tek dosya) |
+| `jellyfish-oyunlar.html` | Oyunlar sayfası (Amiral Battı, SOS, Mayın Tarlası) |
 | `database.rules.json` | Firebase Realtime Database güvenlik kuralları |
 | `FIREBASE_KURULUM.md` | Danışman için adım adım Firebase kurulumu |
